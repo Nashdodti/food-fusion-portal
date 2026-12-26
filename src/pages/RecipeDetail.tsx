@@ -204,7 +204,7 @@ const RecipeDetail = () => {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Delete Recipe</AlertDialogTitle>
-              <AlertDialogDescription>
+              <AlertDialogDescription asChild>
                 <div className="space-y-4 py-2">
                   <p>This action cannot be undone. Please enter the admin password to confirm deletion.</p>
                   <div className="flex items-center">

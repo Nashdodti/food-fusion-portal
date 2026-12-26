@@ -14,13 +14,13 @@ import { toast } from "@/hooks/use-toast";
 type Recipe = Tables<"recipes">;
 
 const recipeSchema = z.object({
-  title: z.string().min(1, "Title is required"),
-  description: z.string().optional(),
-  category: z.string().optional(),
-  prep_time: z.coerce.number().min(1, "Prep time must be at least 1 minute"),
-  cook_time: z.coerce.number().min(0, "Cook time cannot be negative"),
-  servings: z.coerce.number().min(1, "Must serve at least 1 person"),
-  image_url: z.string().optional(),
+  title: z.string().trim().min(1, "Title is required"),
+  description: z.string().trim().optional(),
+  category: z.string().trim().optional(),
+  prep_time: z.coerce.number().int("Must be a whole number").min(1, "Prep time must be at least 1 minute"),
+  cook_time: z.coerce.number().int("Must be a whole number").min(0, "Cook time cannot be negative"),
+  servings: z.coerce.number().int("Must be a whole number").min(1, "Must serve at least 1 person"),
+  image_url: z.string().trim().optional(),
 });
 
 type RecipeFormValues = z.infer<typeof recipeSchema>;
@@ -45,9 +45,9 @@ export const RecipeForm = ({
       title: initialData?.title || "",
       description: initialData?.description || "",
       category: initialData?.category || "",
-      prep_time: initialData?.prep_time || 10,
-      cook_time: initialData?.cook_time || 20,
-      servings: initialData?.servings || 4,
+      prep_time: initialData?.prep_time ?? 10,
+      cook_time: initialData?.cook_time ?? 20,
+      servings: initialData?.servings ?? 4,
       image_url: initialData?.image_url || "",
     },
   });
@@ -82,12 +82,8 @@ export const RecipeForm = ({
         instructions: filteredInstructions,
       });
     } catch (error) {
+      // The page's mutation already shows a toast with the specific reason
       console.error("Error submitting recipe:", error);
-      toast({
-        title: "Error",
-        description: "Failed to save recipe",
-        variant: "destructive",
-      });
     }
   };
 

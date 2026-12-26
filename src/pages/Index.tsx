@@ -33,7 +33,7 @@ const Index = () => {
   });
   useEffect(() => {
     if (recipes) {
-      const uniqueCategories = Array.from(new Set(recipes.map(recipe => recipe.category).filter((category): category is string => category !== null)));
+      const uniqueCategories = Array.from(new Set(recipes.map(recipe => recipe.category).filter((category): category is string => Boolean(category))));
       setCategories(uniqueCategories);
     }
   }, [recipes]);
