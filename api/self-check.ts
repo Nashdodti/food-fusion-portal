@@ -1,5 +1,5 @@
 // TEMPORARY: runs the real handlers against the real storage, on previews only
-import { head } from "@vercel/blob";
+import { get, head } from "@vercel/blob";
 import type { Recipe } from "../src/lib/recipe-schema.js";
 import { DELETE as remove, GET as list, POST as add, PUT as edit } from "./recipes.js";
 
@@ -31,7 +31,7 @@ export const GET = async () => {
 
   const added = await Promise.all([1, 2].map((n) => call(add, "POST", "", { ...recipe, title: `Self-check ${n}` })));
   report.addTwoAtOnce = added.map((result) => result.status);
-  const ids = added.filter((result) => result.status === 201).map((result) => result.body.id as string);
+  const ids = added.filter((result) => result.status === 201).map((result) => (result.body as Recipe).id);
   report.countAfterAdd = (await all()).length;
   if (ids[0]) {
     report.edit = (await call(edit, "PUT", `?id=${ids[0]}`, { ...recipe, title: "Self-check edited" }, password)).status;
@@ -40,6 +40,7 @@ export const GET = async () => {
   report.delete = [];
   for (const id of ids) (report.delete as number[]).push((await call(remove, "DELETE", `?id=${id}`, undefined, password)).status);
   report.sameAsBefore = JSON.stringify(await all()) === JSON.stringify(before);
+  report.downloadEtag = (await get("recipes.json", { access: "private", useCache: false }))?.blob.etag;
   report.etag = (await head("recipes.json")).etag;
   return Response.json(report);
 };

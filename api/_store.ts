@@ -8,7 +8,8 @@ const read = async () => {
   const file = await get(FILE, { access: "private", useCache: false });
   if (!file?.stream) return null;
   const recipes = (await new Response(file.stream).json()) as Recipe[];
-  return { recipes, etag: file.blob.etag };
+  // Compressed downloads carry a "weak" tag (W/"..."), but saving only accepts the plain one
+  return { recipes, etag: file.blob.etag.replace(/^W\//, "") };
 };
 
 const write = (recipes: Recipe[], etag?: string) =>
