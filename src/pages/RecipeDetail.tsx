@@ -78,6 +78,8 @@ const RecipeView = ({ recipe }: { recipe: Recipe }) => {
   const [ticked, setTicked] = useState<number[]>([]);
   const [done, setDone] = useState<number[]>([]);
   const factor = recipe.servings > 0 ? servings / recipe.servings : 1;
+  // Many recipes list ingredients without amounts, so there is nothing to scale
+  const canScale = recipe.servings > 0 && recipe.ingredients.some((line) => scaleIngredient(line, 2) !== line);
 
   const times = [
     ["Prep", recipe.prep_time],
@@ -123,29 +125,33 @@ const RecipeView = ({ recipe }: { recipe: Recipe }) => {
             <h2 id="ingredients" className="text-3xl font-bold">
               Ingredients
             </h2>
-            <div role="group" aria-label="Servings" className="flex items-center gap-1 rounded-full bg-white/15 p-1">
-              <button
-                type="button"
-                aria-label="Fewer servings"
-                disabled={servings <= 1}
-                onClick={() => setServings(servings - 1)}
-                className="grid h-10 w-10 place-items-center rounded-full transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter disabled:opacity-40"
-              >
-                <Minus className="h-4 w-4" />
-              </button>
-              <span className="min-w-[4.5rem] text-center font-medium" aria-live="polite">
-                Serves {servings}
-              </span>
-              <button
-                type="button"
-                aria-label="More servings"
-                disabled={servings >= 99}
-                onClick={() => setServings(servings + 1)}
-                className="grid h-10 w-10 place-items-center rounded-full transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter disabled:opacity-40"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-            </div>
+            {canScale ? (
+              <div role="group" aria-label="Servings" className="flex items-center gap-1 rounded-full bg-white/15 p-1">
+                <button
+                  type="button"
+                  aria-label="Fewer servings"
+                  disabled={servings <= 1}
+                  onClick={() => setServings(servings - 1)}
+                  className="grid h-10 w-10 place-items-center rounded-full transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter disabled:opacity-40"
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <span className="min-w-[4.5rem] text-center font-medium" aria-live="polite">
+                  Serves {servings}
+                </span>
+                <button
+                  type="button"
+                  aria-label="More servings"
+                  disabled={servings >= 99}
+                  onClick={() => setServings(servings + 1)}
+                  className="grid h-10 w-10 place-items-center rounded-full transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-butter disabled:opacity-40"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
+            ) : (
+              <p className="font-medium">Serves {recipe.servings}</p>
+            )}
           </div>
           <ul className="mt-4 divide-y divide-white/15">
             {recipe.ingredients.map((ingredient, index) => (
