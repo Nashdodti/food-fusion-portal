@@ -1,81 +1,39 @@
-# Welcome to your Lovable project
+# FoodFusion
 
-## Project info
+A recipe site for home cooks. Search by dish, or by what's already in your kitchen.
 
-**URL**: https://lovable.dev/projects/616e8eef-7e53-4d91-ba94-60e05a1d3401
+**Live:** https://food-fusion-portal.vercel.app
 
-## How can I edit this code?
+[![FoodFusion's home page, with a search box and recipe categories](docs/home.jpg)](https://food-fusion-portal.vercel.app)
 
-There are several ways of editing your application.
+## What you can do
 
-**Use Lovable**
+- **Find a recipe** by name, ingredient or category, and sort by newest, quickest or A to Z.
+- **Change the servings**, and the ingredient amounts change with them.
+- **Tick things off as you cook**, both ingredients and steps.
+- **Add your own recipe.** Anyone can add one. Editing and deleting need a password.
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/616e8eef-7e53-4d91-ba94-60e05a1d3401) and start prompting.
+## How it's built
 
-Changes made via Lovable will be committed automatically to this repo.
+- **Site:** React, TypeScript, Vite, Tailwind CSS and shadcn/ui
+- **Server:** one Vercel function, `api/recipes.ts`, which checks each recipe and the password
+- **Recipes:** one private file, `recipes.json`, in the project's Vercel Blob store
 
-**Use your preferred IDE**
+If two people save at the same moment, the second save starts again from the newest list, so no recipe is lost.
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+## Run it on your computer
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+You need Node.js.
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+npm install
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+Your copy reads and saves through the live site, so a recipe you add there shows up for everyone.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Change the password
 
-**Use GitHub Codespaces**
+Editing and deleting use the `RECIPE_PASSWORD` environment variable, which needs at least 10 characters. To change it, open the project in Vercel, go to **Settings > Environment Variables**, then redeploy.
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/616e8eef-7e53-4d91-ba94-60e05a1d3401) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes it is!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
-
-## Where are the recipes stored?
-
-The recipes live in one private file, `recipes.json`, in the project's Vercel Blob store. The site reads and changes them through `api/recipes.ts`, which runs on Vercel.
-
-Anyone can read and add recipes. Editing and deleting need the password in the `RECIPE_PASSWORD` environment variable (at least 10 characters). To change it, go to the project in Vercel, then **Settings > Environment Variables**, and redeploy.
-
-The old Lovable database is no longer used.
+First made with [Lovable](https://lovable.dev). The old Lovable database is no longer used.
