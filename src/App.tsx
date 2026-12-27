@@ -1,32 +1,42 @@
-
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { lazy, Suspense, useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { Toaster } from "@/components/ui/toaster";
 import Index from "./pages/Index";
-import RecipeDetail from "./pages/RecipeDetail";
-import NewRecipe from "./pages/NewRecipe";
-import EditRecipe from "./pages/EditRecipe";
-import NotFound from "./pages/NotFound";
 
-const queryClient = new QueryClient();
+const RecipeDetail = lazy(() => import("./pages/RecipeDetail"));
+const NewRecipe = lazy(() => import("./pages/NewRecipe"));
+const EditRecipe = lazy(() => import("./pages/EditRecipe"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
+});
+
+const ScrollToTop = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname]);
+  return null;
+};
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
+    <Toaster />
+    {/* Without this, address updates lag behind typing in the search box, which reads from the address */}
+    <BrowserRouter useTransitions={false}>
+      <ScrollToTop />
+      <Suspense fallback={<div className="min-h-dvh" />}>
         <Routes>
           <Route path="/" element={<Index />} />
-          <Route path="/recipes/:id" element={<RecipeDetail />} />
           <Route path="/recipes/new" element={<NewRecipe />} />
           <Route path="/recipes/edit/:id" element={<EditRecipe />} />
+          <Route path="/recipes/:id" element={<RecipeDetail />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
+      </Suspense>
+    </BrowserRouter>
   </QueryClientProvider>
 );
 

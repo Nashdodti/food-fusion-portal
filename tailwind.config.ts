@@ -13,13 +13,21 @@ export default {
 	theme: {
 		container: {
 			center: true,
-			padding: '2rem',
+			padding: 'clamp(1.25rem, 4vw, 2.5rem)',
 			screens: {
-				'2xl': '1400px'
+				'2xl': '1280px'
 			}
 		},
 		extend: {
+			fontFamily: {
+				sans: ['"Figtree Variable"', 'system-ui', 'sans-serif'],
+				display: ['"Gabarito Variable"', '"Figtree Variable"', 'system-ui', 'sans-serif']
+			},
 			colors: {
+				tomato: '#D6361A',
+				butter: '#FFD55C',
+				basil: '#2F7049',
+				blush: '#FFC9B8',
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',
