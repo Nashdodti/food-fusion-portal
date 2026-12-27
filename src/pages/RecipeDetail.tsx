@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, Minus, Pencil, Plus, Trash2 } from "lucide-react";
@@ -8,19 +8,17 @@ import {
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Layout } from "@/components/Layout";
 import { Message } from "@/components/Message";
+import { PasswordForm } from "@/components/PasswordForm";
 import { RecipeImage } from "@/components/RecipeImage";
 import { toast } from "@/hooks/use-toast";
 import { usePageTitle } from "@/hooks/use-page-title";
-import { supabase } from "@/integrations/supabase/client";
-import { formatMinutes, Recipe, useRecipe } from "@/lib/recipes";
+import { deleteRecipe, formatMinutes, isUnlocked, Recipe, useRecipe } from "@/lib/recipes";
 import { scaleIngredient } from "@/lib/scale-ingredient";
 import { cn } from "@/lib/utils";
 
@@ -28,87 +26,47 @@ const DeleteRecipe = ({ recipe }: { recipe: Recipe }) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [password, setPassword] = useState("");
-  const [passwordError, setPasswordError] = useState("");
 
-  const deleteRecipe = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase.from("recipes").delete().eq("id", recipe.id);
-      if (error) throw new Error(error.message);
-    },
+  const remove = useMutation({
+    mutationFn: () => deleteRecipe(recipe.id),
     onSuccess: () => {
-      queryClient.setQueryData<Recipe[]>(["recipes"], (all) => all?.filter(({ id }) => id !== recipe.id));
-      queryClient.invalidateQueries({ queryKey: ["recipes"] });
       toast({ title: "Recipe deleted", description: recipe.title });
       navigate("/", { replace: true });
-      queryClient.removeQueries({ queryKey: ["recipe", recipe.id] });
+      queryClient.setQueryData<Recipe[]>(["recipes"], (all) => all?.filter(({ id }) => id !== recipe.id));
     },
     onError: (error) => {
       toast({ title: "The recipe wasn't deleted", description: error.message, variant: "destructive" });
     },
   });
 
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    // A guard against accidental taps only: anyone can read this in the page's code
-    const correctPassword = "9090";
-    if (password === correctPassword) deleteRecipe.mutate();
-    else setPasswordError("That password isn't right. Try again.");
-  };
+  const cancel = <AlertDialogCancel className="mt-0 h-11">Keep it</AlertDialogCancel>;
 
   return (
-    <>
-      <Button
-        variant="ghost"
-        className="h-11 rounded-full px-4 text-destructive hover:bg-destructive/10 hover:text-destructive"
-        onClick={() => {
-          setPassword("");
-          setPasswordError("");
-          setOpen(true);
-        }}
-      >
-        <Trash2 /> Delete
-      </Button>
-      <AlertDialog open={open} onOpenChange={setOpen}>
-        <AlertDialogContent className="w-[calc(100%-2.5rem)] rounded-2xl">
-          <form onSubmit={handleSubmit}>
-            <AlertDialogHeader>
-              <AlertDialogTitle className="text-2xl">Delete this recipe?</AlertDialogTitle>
-              <AlertDialogDescription className="text-base">
-                "{recipe.title}" will be gone for good. Enter the password to delete it.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <div className="my-5 space-y-2">
-              <Label htmlFor="delete-password">Password</Label>
-              <Input
-                id="delete-password"
-                type="password"
-                autoComplete="off"
-                value={password}
-                onChange={(event) => {
-                  setPassword(event.target.value);
-                  setPasswordError("");
-                }}
-                aria-invalid={!!passwordError}
-                aria-describedby={passwordError ? "delete-password-error" : undefined}
-                className={cn("h-11", passwordError && "border-destructive")}
-              />
-              {passwordError && (
-                <p id="delete-password-error" role="alert" className="text-sm text-destructive">
-                  {passwordError}
-                </p>
-              )}
-            </div>
-            <AlertDialogFooter className="gap-2 sm:gap-0">
-              <AlertDialogCancel className="h-11">Keep it</AlertDialogCancel>
-              <Button type="submit" variant="destructive" className="h-11" disabled={deleteRecipe.isPending}>
-                {deleteRecipe.isPending ? "Deleting..." : "Delete recipe"}
-              </Button>
-            </AlertDialogFooter>
-          </form>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger asChild>
+        <Button variant="ghost" className="h-11 rounded-full px-4 text-destructive hover:bg-destructive/10 hover:text-destructive">
+          <Trash2 /> Delete
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent className="w-[calc(100%-2.5rem)] rounded-2xl">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="text-2xl">Delete this recipe?</AlertDialogTitle>
+          <AlertDialogDescription className="text-base">"{recipe.title}" will be gone for good.</AlertDialogDescription>
+        </AlertDialogHeader>
+        {isUnlocked() ? (
+          <div className="flex flex-wrap justify-end gap-2">
+            {cancel}
+            <Button variant="destructive" className="h-11 px-5" disabled={remove.isPending} onClick={() => remove.mutate()}>
+              {remove.isPending ? "Deleting..." : "Delete recipe"}
+            </Button>
+          </div>
+        ) : (
+          <PasswordForm destructive submitLabel="Delete recipe" onUnlock={() => remove.mutate()}>
+            {cancel}
+          </PasswordForm>
+        )}
+      </AlertDialogContent>
+    </AlertDialog>
   );
 };
 
@@ -297,16 +255,16 @@ const RecipeDetail = () => {
             <div className="h-5 w-2/3 rounded bg-muted" />
           </div>
         </div>
+      ) : recipe ? (
+        <RecipeView key={`${recipe.id}-${recipe.updated_at}`} recipe={recipe} />
       ) : error ? (
         <Message title="This recipe didn't load" dish="curry" action={<Button onClick={() => refetch()}>Try again</Button>}>
           Check your connection and try again.
         </Message>
-      ) : !recipe ? (
+      ) : (
         <Message title="We can't find that recipe" dish="cake">
           It may have been deleted, or the link may be mistyped.
         </Message>
-      ) : (
-        <RecipeView key={`${recipe.id}-${recipe.updated_at}`} recipe={recipe} />
       )}
     </Layout>
   );

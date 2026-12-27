@@ -153,7 +153,7 @@ const Index = () => {
               </div>
             ))}
           </div>
-        ) : error ? (
+        ) : error && !recipes ? (
           <Message title="The recipes didn't load" dish="curry" action={<Button onClick={() => refetch()}>Try again</Button>}>
             Check your connection and try again.
           </Message>

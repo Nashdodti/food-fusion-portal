@@ -4,38 +4,17 @@ import { Link } from "react-router-dom";
 import { Control, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, X } from "lucide-react";
-import { z } from "zod";
+import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { RecipeImage } from "@/components/RecipeImage";
+import { recipeFieldsSchema } from "@/lib/recipe-schema";
 import { Recipe, RecipeInput, useRecipes } from "@/lib/recipes";
 
-const optionalText = z
-  .string()
-  .trim()
-  .transform((text) => text || null);
-
-const wholeNumber = (min: number, message: string) =>
-  z.coerce.number("Enter a number").int("Use a whole number").min(min, message).max(100_000, "That number is too big");
-
-const recipeSchema = z.object({
-  title: z.string().trim().min(1, "Give the recipe a name"),
-  description: optionalText,
-  category: optionalText,
-  prep_time: wholeNumber(1, "Must be at least 1 minute"),
-  cook_time: wholeNumber(0, "Can't be below 0"),
-  servings: wholeNumber(1, "Must serve at least 1"),
-  image_url: z
-    .string()
-    .trim()
-    .refine((url) => !url || /^(https?:\/\/|data:image\/|\/)/i.test(url), "Use a full link that starts with https://")
-    .transform((url) => url || null),
-});
-
-type FormInput = z.input<typeof recipeSchema>;
-type FormOutput = z.output<typeof recipeSchema>;
+type FormInput = z.input<typeof recipeFieldsSchema>;
+type FormOutput = z.output<typeof recipeFieldsSchema>;
 
 interface RecipeFormProps {
   initialData?: Recipe;
@@ -181,7 +160,7 @@ export const RecipeForm = ({ initialData, onSubmit, isSubmitting, cancelTo }: Re
   const categories = [...new Set(recipes?.map(({ category }) => category?.trim()).filter(Boolean))].sort();
 
   const form = useForm<FormInput, unknown, FormOutput>({
-    resolver: zodResolver(recipeSchema),
+    resolver: zodResolver(recipeFieldsSchema),
     defaultValues: {
       title: initialData?.title ?? "",
       description: initialData?.description ?? "",

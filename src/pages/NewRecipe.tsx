@@ -4,8 +4,7 @@ import { Layout } from "@/components/Layout";
 import { RecipeForm } from "@/components/RecipeForm";
 import { toast } from "@/hooks/use-toast";
 import { usePageTitle } from "@/hooks/use-page-title";
-import { supabase } from "@/integrations/supabase/client";
-import { RecipeInput } from "@/lib/recipes";
+import { addRecipe, Recipe } from "@/lib/recipes";
 
 const NewRecipe = () => {
   usePageTitle("Add a recipe");
@@ -13,14 +12,11 @@ const NewRecipe = () => {
   const queryClient = useQueryClient();
 
   const createRecipe = useMutation({
-    mutationFn: async (recipe: RecipeInput) => {
-      const { data, error } = await supabase.from("recipes").insert([recipe]).select().single();
-      if (error) throw new Error(error.message);
-      return data;
-    },
+    mutationFn: addRecipe,
     onSuccess: (data) => {
-      queryClient.setQueryData(["recipe", data.id], data);
-      queryClient.invalidateQueries({ queryKey: ["recipes"] });
+      // Before the list has loaded there is nothing to add to, so load it instead
+      queryClient.setQueryData<Recipe[]>(["recipes"], (all) => all && [data, ...all]);
+      if (!queryClient.getQueryData(["recipes"])) queryClient.invalidateQueries({ queryKey: ["recipes"] });
       toast({ title: "Recipe added", description: data.title });
       navigate(`/recipes/${data.id}`, { replace: true });
     },

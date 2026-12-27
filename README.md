@@ -71,3 +71,11 @@ Yes it is!
 To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
 
 Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+
+## Where are the recipes stored?
+
+The recipes live in one private file, `recipes.json`, in the project's Vercel Blob store. The site reads and changes them through `api/recipes.ts`, which runs on Vercel.
+
+Anyone can read and add recipes. Editing and deleting need the password in the `RECIPE_PASSWORD` environment variable (at least 10 characters). To change it, go to the project in Vercel, then **Settings > Environment Variables**, and redeploy.
+
+The old Lovable database is no longer used.
