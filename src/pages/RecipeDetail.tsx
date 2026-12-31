@@ -70,6 +70,15 @@ const DeleteRecipe = ({ recipe }: { recipe: Recipe }) => {
   );
 };
 
+/** A step can start with a short heading on its own line, like "Boil the pasta". */
+const splitStep = (step: string) => {
+  const [first, ...rest] = step.split("\n");
+  const text = rest.join("\n").trim();
+  return text && first.length <= 60 ? { heading: first.trim(), text } : { heading: null, text: step };
+};
+
+const usesSpoonsOrCups = (recipe: Recipe) => recipe.ingredients.some((line) => /\b(?:tsp|tbsp|cups?)\b/i.test(line));
+
 const toggle = (list: number[], index: number) =>
   list.includes(index) ? list.filter((item) => item !== index) : [...list, index];
 
@@ -176,6 +185,11 @@ const RecipeView = ({ recipe }: { recipe: Recipe }) => {
               </li>
             ))}
           </ul>
+          {usesSpoonsOrCups(recipe) && (
+            <p className="mt-4 text-sm leading-relaxed opacity-85">
+              1 tsp = 5 ml, a teaspoon. 1 tbsp = 15 ml, a tablespoon. 1 cup = 240 ml. Fill spoons level, not heaped.
+            </p>
+          )}
           {factor !== 1 && (
             <p className="mt-4 text-sm leading-relaxed opacity-85">
               Scaled from {recipe.servings}. Cooking times, and amounts mentioned in the method, stay as written.
@@ -187,10 +201,11 @@ const RecipeView = ({ recipe }: { recipe: Recipe }) => {
           <h2 id="method" className="text-3xl font-bold">
             Method
           </h2>
-          <p className="mt-1 text-muted-foreground">Tap a step when it's done.</p>
+          <p className="mt-1 text-muted-foreground">Read it all once before you start. Then tap each step when it's done.</p>
           <ol className="mt-5 space-y-2">
             {recipe.instructions.map((instruction, index) => {
               const isDone = done.includes(index);
+              const { heading, text } = splitStep(instruction);
               return (
                 <li key={index}>
                   <button
@@ -213,7 +228,8 @@ const RecipeView = ({ recipe }: { recipe: Recipe }) => {
                         isDone && "opacity-50",
                       )}
                     >
-                      {instruction}
+                      {heading && <span className="mb-0.5 block font-display text-xl font-bold leading-snug">{heading}</span>}
+                      {text}
                     </span>
                   </button>
                 </li>

@@ -1,4 +1,4 @@
-import { ClipboardEvent, KeyboardEvent, useId, useRef, useState } from "react";
+import { ClipboardEvent, KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router-dom";
 import { Control, useForm, useWatch } from "react-hook-form";
@@ -135,8 +135,57 @@ const LinesField = ({ title, hint, itemName, placeholder, lines, onChange, error
   );
 };
 
-const Preview = ({ control }: { control: Control<FormInput, unknown, FormOutput> }) => {
+type FormControlProp = { control: Control<FormInput, unknown, FormOutput> };
+
+/** Tries to load the photo, because a link to a page (such as a Google share link) isn't a photo. */
+const usePhotoStatus = (url: string) => {
+  const [status, setStatus] = useState<"none" | "loading" | "works" | "broken">("none");
+
+  useEffect(() => {
+    if (!url) {
+      setStatus("none");
+      return;
+    }
+    setStatus("loading");
+    const photo = new Image();
+    photo.onload = () => setStatus("works");
+    photo.onerror = () => setStatus("broken");
+    // Wait for typing to pause before trying the link
+    const wait = setTimeout(() => (photo.src = url), 400);
+    return () => {
+      clearTimeout(wait);
+      photo.onload = photo.onerror = null;
+    };
+  }, [url]);
+
+  return status;
+};
+
+const PhotoCheck = ({ control }: FormControlProp) => {
+  const image = useWatch({ control, name: "image_url" })?.trim() ?? "";
+  const status = usePhotoStatus(image);
+
+  return (
+    <div aria-live="polite">
+      {status === "broken" && (
+        <p className="text-sm font-medium leading-relaxed text-destructive">
+          No photo at this link. Open the picture on its own, press and hold it (or right-click), choose "Copy image
+          address", and paste that here.
+        </p>
+      )}
+      {status === "works" && (
+        <div className="flex items-center gap-3 lg:hidden">
+          <img src={image} alt="" className="h-16 w-20 rounded-lg object-cover" />
+          <p className="text-sm text-muted-foreground">This photo appears on the recipe.</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const Preview = ({ control }: FormControlProp) => {
   const [title, category, image] = useWatch({ control, name: ["title", "category", "image_url"] });
+  const status = usePhotoStatus(image.trim());
   return (
     <aside className="hidden lg:block" aria-label="Photo preview">
       <div className="sticky top-6">
@@ -145,7 +194,7 @@ const Preview = ({ control }: { control: Control<FormInput, unknown, FormOutput>
         </div>
         <p className="mt-4 break-words font-display text-2xl font-bold">{title.trim() || "Your recipe"}</p>
         <p className="mt-1 text-muted-foreground">
-          {image.trim() ? "This photo appears on the recipe." : "Without a photo, the recipe gets a drawing like this."}
+          {status === "works" ? "This photo appears on the recipe." : "Without a photo, the recipe gets a drawing like this."}
         </p>
       </div>
     </aside>
@@ -243,7 +292,10 @@ export const RecipeForm = ({ initialData, onSubmit, isSubmitting, cancelTo }: Re
             </div>
             <div className="grid gap-6 sm:grid-cols-2">
               {textField("category", "Category (optional)", "Dinner", "categories")}
-              {textField("image_url", "Photo link (optional)", "https://")}
+              <div className="space-y-2">
+                {textField("image_url", "Photo link (optional)", "https://")}
+                <PhotoCheck control={form.control} />
+              </div>
             </div>
             <datalist id="categories">
               {categories.map((name) => (
@@ -254,7 +306,7 @@ export const RecipeForm = ({ initialData, onSubmit, isSubmitting, cancelTo }: Re
 
           <LinesField
             title="Ingredients"
-            hint="Press Enter for the next one, or paste a whole list."
+            hint="Start each one with an amount, like 2 tbsp soy sauce. Press Enter for the next one, or paste a whole list."
             itemName="Ingredient"
             placeholder="2 cups flour"
             lines={ingredients}
@@ -264,9 +316,9 @@ export const RecipeForm = ({ initialData, onSubmit, isSubmitting, cancelTo }: Re
           <LinesField
             steps
             title="Method"
-            hint="One step per box. Press Enter for the next step."
+            hint="One thing to do per step. Say how hot, how many minutes, and how it looks when it's done. Press Enter for the next step."
             itemName="Step"
-            placeholder="Boil a large pot of salted water"
+            placeholder="Fry the onions on medium heat for 8 minutes, until golden"
             lines={instructions}
             onChange={setInstructions}
             error={triedToSave && !cleanInstructions.length ? "Add at least one step" : undefined}
