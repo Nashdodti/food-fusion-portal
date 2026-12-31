@@ -1,5 +1,6 @@
 import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
 import type { Recipe } from "../src/lib/recipe-schema.js";
+import { withBeginnerVersions } from "./_beginner.js";
 
 // All recipes live in one JSON file in the project's private Blob store, newest first
 const FILE = "recipes.json";
@@ -20,7 +21,7 @@ const write = (recipes: Recipe[], etag?: string) =>
     ...(etag ? { allowOverwrite: true, ifMatch: etag } : {}),
   });
 
-export const listRecipes = async () => (await read())?.recipes ?? [];
+export const listRecipes = async () => withBeginnerVersions((await read())?.recipes ?? []);
 
 /**
  * Applies a change to the latest list and saves it. If someone else saved in

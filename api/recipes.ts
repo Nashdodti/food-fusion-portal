@@ -8,7 +8,7 @@ import { changeRecipes, listRecipes } from "./_store.js";
  * GET                     every recipe, open to everyone
  * POST                    adds a recipe, open to everyone
  * POST   ?check-password  tells whether the password is right
- * PUT    ?id=             changes a recipe, needs the password
+ * PUT    ?id=             changes a recipe, open to everyone
  * DELETE ?id=             deletes a recipe, needs the password
  *
  * The password is the RECIPE_PASSWORD environment variable in Vercel.
@@ -20,6 +20,7 @@ const MAX_RECIPES = 3000;
 
 const wrongPasswords = createLimiter(10, 15);
 const newRecipes = createLimiter(20, 10);
+const edits = createLimiter(30, 10);
 
 class HttpError extends Error {
   constructor(
@@ -40,7 +41,7 @@ const digest = (text: string) => createHash("sha256").update(text).digest();
 const requirePassword = async (request: Request) => {
   const expected = process.env.RECIPE_PASSWORD?.trim() ?? "";
   if (expected.length < 10) {
-    throw new HttpError(503, "Editing is switched off until a password of at least 10 characters is set.");
+    throw new HttpError(503, "Deleting is switched off until a password of at least 10 characters is set.");
   }
 
   const visitor = visitorOf(request);
@@ -124,9 +125,11 @@ export const POST = handle(async (request) => {
 });
 
 export const PUT = handle(async (request) => {
-  await requirePassword(request);
+  const visitor = visitorOf(request);
+  if (edits.isBlocked(visitor)) throw new HttpError(429, "That's a lot of changes at once. Try again in 10 minutes.");
   const id = paramsOf(request).get("id");
   const input = await readRecipe(request);
+  edits.count(visitor);
   const recipe = await save((recipes) => {
     const old = recipes.find((item) => item.id === id);
     if (!old) return { recipes, result: null };

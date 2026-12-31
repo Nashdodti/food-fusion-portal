@@ -15,7 +15,7 @@ export class ApiError extends Error {
   }
 }
 
-// Kept in memory only, so closing or reloading the page locks editing again
+// Kept in memory only, so closing or reloading the page locks deleting again
 let password: string | null = null;
 
 export const isUnlocked = () => password !== null;
@@ -49,7 +49,7 @@ export const addRecipe = (recipe: RecipeInput) =>
   request<Recipe>("", { method: "POST", body: JSON.stringify(recipe) }, null);
 
 export const updateRecipe = (id: string, recipe: RecipeInput) =>
-  request<Recipe>(withId(id), { method: "PUT", body: JSON.stringify(recipe) });
+  request<Recipe>(withId(id), { method: "PUT", body: JSON.stringify(recipe) }, null);
 
 export const deleteRecipe = (id: string) => request(withId(id), { method: "DELETE" });
 
